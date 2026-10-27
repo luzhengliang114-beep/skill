@@ -1,0 +1,3 @@
+interface:
+  display_name: "错误修复"
+  short_description: "复现、定位和修复已有功能错误"
