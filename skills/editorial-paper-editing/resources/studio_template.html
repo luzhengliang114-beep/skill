@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>开场 5.27s 剪辑预览工作台 · 马斯克大脑一镜到底</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #141619;
+    color: #e6e8ec;
+    font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top toolbar — compact nowrap so buttons never clip on narrower screens */
+  .topbar {
+    height: 46px;
+    background: #1b1e23;
+    border-bottom: 1px solid #2a2f37;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f0f2f5;
+    flex-shrink: 0;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #46c48c; box-shadow: 0 0 8px #46c48c; }
+  .tag {
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 10.5px;
+    background: #272c35;
+    color: #9aa4b2;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  button {
+    background: #282d36;
+    color: #e6e8ec;
+    border: 1px solid #383f4b;
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  button:hover { background: #333a46; }
+  button.primary { background: #2653b8; border-color: #3668d6; color: #fff; font-weight: 600; }
+  button.primary:hover { background: #3062d1; }
+  button.active { background: #1f5442; border-color: #2f7d62; color: #b7f5dd; }
+
+  .timecode {
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    color: #f2de3c;
+    background: #111316;
+    border: 1px solid #2b3038;
+    padding: 5px 12px;
+    border-radius: 5px;
+    min-width: 195px;
+    text-align: center;
+  }
+
+  /* Center viewer */
+  .viewer-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 20px;
+    background: #0f1114;
+    position: relative;
+  }
+  .stage-shell {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    height: 100%;
+    max-width: 100%;
+    background: #ecece8;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.65), 0 0 0 1px #2e343e;
+  }
+  #scene-frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    border: none;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  /* Bottom NLE Timeline */
+  .timeline-panel {
+    height: 290px;
+    background: #181b20;
+    border-top: 1px solid #2b3039;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .tl-header {
+    height: 30px;
+    background: #1e2228;
+    border-bottom: 1px solid #2b3039;
+    display: flex;
+  }
+  .tl-label-col {
+    width: 148px;
+    flex-shrink: 0;
+    border-right: 1px solid #2b3039;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 11px;
+    color: #8b94a3;
+    font-weight: 600;
+  }
+  .ruler-wrap {
+    flex: 1;
+    position: relative;
+    cursor: ew-resize;
+    overflow: hidden;
+  }
+  .tick {
+    position: absolute;
+    bottom: 0;
+    width: 1px;
+    background: #3d4552;
+  }
+  .tick.major { height: 14px; background: #647082; }
+  .tick.minor { height: 7px; }
+  .tick-label {
+    position: absolute;
+    top: 3px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    color: #9aa4b2;
+    transform: translateX(-50%);
+  }
+
+  .tracks-container {
+    flex: 1;
+    position: relative;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .track-row {
+    height: 40px;
+    border-bottom: 1px solid #232830;
+    display: flex;
+    align-items: stretch;
+  }
+  .track-row.audio-row { height: 48px; background: #14171c; }
+  .track-name {
+    width: 148px;
+    flex-shrink: 0;
+    border-right: 1px solid #2b3039;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: #b5becb;
+    background: #1a1e24;
+  }
+  .t-badge {
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .t-v { background: #263c5e; color: #7bb3ff; }
+  .t-a { background: #1c4738; color: #5ce0a8; }
+
+  .track-lane {
+    flex: 1;
+    position: relative;
+    cursor: pointer;
+  }
+  .clip {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    border-radius: 4px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    border: 1px solid rgba(255,255,255,0.16);
+    cursor: pointer;
+    transition: filter 0.12s;
+  }
+  .clip:hover { filter: brightness(1.18); }
+  .c-cam   { background: #4c3b7a; color: #e9e2ff; }
+  .c-musk  { background: #2d5178; color: #e2f0ff; }
+  .c-cur   { background: #8a5624; color: #fff0de; }
+  .c-wid   { background: #1f634c; color: #dcfdf0; }
+  .c-right { background: #7d3330; color: #ffe6e4; }
+  .c-sfx   { background: #225c53; color: #b8fff2; font-size: 10px; padding: 0 5px; }
+
+  #wave-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Playhead */
+  #playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 148px;
+    width: 2px;
+    background: #ef4444;
+    pointer-events: none;
+    z-index: 50;
+  }
+  #playhead::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: -6px;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 10px solid #ef4444;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: #7d8796;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="dot"></div>
+      <span>开场一镜到底 · 剪辑预览工作台</span>
+      <span class="tag">1920×1080 · 30fps · 5.27s</span>
+    </div>
+
+    <div class="controls">
+      <button id="btn-prev" title="上一帧 (←)">◀ -1帧</button>
+      <button id="btn-play" class="primary">▶ 播放 (Space)</button>
+      <button id="btn-next" title="下一帧 (→)">+1帧 ▶</button>
+      <button id="btn-loop" class="active">🔁 循环</button>
+      <button id="btn-voice" class="active">🎙️ 原声</button>
+      <button id="btn-sfx" class="active">🔊 音效 SFX</button>
+      <div class="timecode" id="tc">00:00.00 · F000/158</div>
+    </div>
+
+    <div class="hint">拖动时间线任意位置即可逐帧查看</div>
+  </div>
+
+  <div class="viewer-area">
+    <div class="stage-shell" id="stage-shell">
+      <iframe id="scene-frame" src="musk_intro.html"></iframe>
+    </div>
+  </div>
+
+  <div class="timeline-panel" id="timeline-panel">
+    <div class="tl-header">
+      <div class="tl-label-col">轨道 / TIMELINE</div>
+      <div class="ruler-wrap" id="ruler"></div>
+    </div>
+
+    <div class="tracks-container" id="tracks-container">
+      <div id="playhead"></div>
+
+      <!-- Track V4: Camera -->
+      <div class="track-row">
+        <div class="track-name"><span class="t-badge t-v">V4</span>摄像机运镜</div>
+        <div class="track-lane" data-lane>
+          <div class="clip c-cam" style="left:0.9%; width:23.7%;" data-t="0.05">微推聚焦额头</div>
+          <div class="clip c-cam" style="left:26.2%; width:17.5%;" data-t="1.38">拉出小组件空间</div>
+          <div class="clip c-cam" style="left:46.5%; width:26.5%;" data-t="2.45">镜头向右平摇离开马斯克</div>
+          <div class="clip c-cam" style="left:73.0%; width:27.0%;" data-t="3.85">右侧场景定格微呼吸</div>
+        </div>
+      </div>
+
+      <!-- Track V3: Widgets & Right Cards -->
+      <div class="track-row">
+        <div class="track-name"><span class="t-badge t-v">V3</span>小组件 / 右侧卡</div>
+        <div class="track-lane" data-lane>
+          <div class="clip c-cur" style="left:1.5%; width:24.0%;" data-t="0.08">鼠标弧线移动+点击</div>
+          <div class="clip c-wid" style="left:28.0%; width:20.0%;" data-t="1.48">4个脑内小组件弹出+高亮</div>
+          <div class="clip c-right" style="left:53.0%; width:15.5%;" data-t="2.80">自带系统</div>
+          <div class="clip c-right" style="left:65.5%; width:34.0%;" data-t="3.45">淡入小时候看书 + 后天形成?</div>
+        </div>
+      </div>
+
+      <!-- Track V2: Musk Subject -->
+      <div class="track-row">
+        <div class="track-name"><span class="t-badge t-v">V2</span>马斯克全身</div>
+        <div class="track-lane" data-lane>
+          <div class="clip c-musk" style="left:0%; width:24.3%;" data-t="0.00">全身黑白剪纸入场</div>
+          <div class="clip c-musk" style="left:24.3%; width:42.0%;" data-t="1.28">额头掀开 → 随镜头移出左侧</div>
+        </div>
+      </div>
+
+      <!-- Track A1: Voiceover Waveform -->
+      <div class="track-row audio-row">
+        <div class="track-name"><span class="t-badge t-a">A1</span>口播原声</div>
+        <div class="track-lane" data-lane>
+          <canvas id="wave-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Track A2: SFX Track -->
+      <div class="track-row">
+        <div class="track-name"><span class="t-badge t-a">A2</span>SFX 音效轨</div>
+        <div class="track-lane" data-lane>
+          <div class="clip c-sfx" style="left:22.4%; width:4.5%;" data-t="1.18">点击</div>
+          <div class="clip c-sfx" style="left:24.7%; width:7.5%;" data-t="1.30">翻纸掀开</div>
+          <div class="clip c-sfx" style="left:28.5%; width:11.0%;" data-t="1.50">4×弹出Pop</div>
+          <div class="clip c-sfx" style="left:38.9%; width:9.5%;" data-t="2.05">荧光笔</div>
+          <div class="clip c-sfx" style="left:46.5%; width:13.0%;" data-t="2.45">平摇Whoosh</div>
+          <div class="clip c-sfx" style="left:55.9%; width:6.0%;" data-t="2.95">落位</div>
+          <div class="clip c-sfx" style="left:74.0%; width:6.5%;" data-t="3.90">滑入</div>
+          <div class="clip c-sfx" style="left:81.6%; width:15.5%;" data-t="4.30">荧光笔+画圈</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DURATION = 5.27;
+const FPS = 30;
+const TOTAL_FRAMES = Math.round(DURATION * FPS);
+
+const iframe = document.getElementById('scene-frame');
+const shell = document.getElementById('stage-shell');
+const ruler = document.getElementById('ruler');
+const playhead = document.getElementById('playhead');
+const tc = document.getElementById('tc');
+const btnPlay = document.getElementById('btn-play');
+const btnLoop = document.getElementById('btn-loop');
+const btnVoice = document.getElementById('btn-voice');
+const btnSfx = document.getElementById('btn-sfx');
+const waveCanvas = document.getElementById('wave-canvas');
+
+let currentTime = 0;
+let playing = false;
+let loop = true;
+let voiceOn = true;
+let sfxOn = true;
+let lastRaf = 0;
+let firedSfx = new Set();
+
+// Fit 1920x1080 iframe cleanly inside stage-shell
+function fitIframe() {
+  const rect = shell.getBoundingClientRect();
+  const s = rect.width / 1920;
+  iframe.style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fitIframe);
+fitIframe();
+
+// Build ruler ticks
+for (let ms = 0; ms <= 5270; ms += 100) {
+  const pct = (ms / 1000 / DURATION) * 100;
+  const isMajor = ms % 500 === 0;
+  const div = document.createElement('div');
+  div.className = 'tick ' + (isMajor ? 'major' : 'minor');
+  div.style.left = pct + '%';
+  ruler.appendChild(div);
+  if (isMajor) {
+    const lbl = document.createElement('div');
+    lbl.className = 'tick-label';
+    lbl.style.left = pct + '%';
+    lbl.textContent = (ms / 1000).toFixed(1) + 's';
+    ruler.appendChild(lbl);
+  }
+}
+
+// Audio setup (Real Voiceover + WebAudio SFX synth)
+const voiceAudio = new Audio('intro_5s.mp3');
+voiceAudio.preload = 'auto';
+
+let audioCtx = null;
+function ensureAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// Decode real voiceover waveform onto canvas
+fetch('intro_5s.mp3')
+  .then(r => r.arrayBuffer())
+  .then(buf => {
+    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return tmpCtx.decodeAudioData(buf);
+  })
+  .then(audioBuf => {
+    const data = audioBuf.getChannelData(0);
+    const drawWave = () => {
+      const rect = waveCanvas.parentElement.getBoundingClientRect();
+      waveCanvas.width = rect.width * 2;
+      waveCanvas.height = rect.height * 2;
+      const ctx = waveCanvas.getContext('2d');
+      ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+      const bars = Math.floor(rect.width / 3);
+      const step = Math.floor(data.length / bars);
+      const mid = waveCanvas.height / 2;
+      ctx.fillStyle = '#3dc98e';
+      for (let i = 0; i < bars; i++) {
+        let max = 0;
+        for (let j = 0; j < step; j++) {
+          const v = Math.abs(data[i * step + j] || 0);
+          if (v > max) max = v;
+        }
+        const h = Math.max(2, max * waveCanvas.height * 0.85);
+        ctx.fillRect(i * 6, mid - h / 2, 3, h);
+      }
+    };
+    drawWave();
+    window.addEventListener('resize', drawWave);
+  })
+  .catch(() => {});
+
+// Procedural crisp SFX cues
+function playSfx(type) {
+  if (!sfxOn) return;
+  ensureAudioCtx();
+  const now = audioCtx.currentTime;
+
+  if (type === 'click') {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1400, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+    g.gain.setValueAtTime(0.32, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.055);
+  } else if (type === 'paper' || type === 'whoosh' || type === 'marker') {
+    const dur = type === 'whoosh' ? 0.45 : type === 'marker' ? 0.35 : 0.22;
+    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(type === 'whoosh' ? 520 : type === 'marker' ? 2400 : 1600, now);
+    filt.frequency.exponentialRampToValueAtTime(type === 'whoosh' ? 220 : 900, now + dur);
+    filt.Q.value = type === 'marker' ? 2.5 : 1.2;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(type === 'whoosh' ? 0.18 : 0.22, now + dur * 0.25);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filt).connect(g).connect(audioCtx.destination);
+    src.start(now);
+  } else if (type.startsWith('pop')) {
+    const pitch = [520, 620, 740, 880][Number(type.slice(3)) || 0];
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(pitch * 0.65, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.06);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.1);
+  } else if (type === 'thud') {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+    g.gain.setValueAtTime(0.30, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(g).connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.15);
+  }
+}
+
+const SFX_CUES = [
+  { id: 'c1', t: 1.18, type: 'click' },
+  { id: 'c2', t: 1.32, type: 'paper' },
+  { id: 'c3', t: 1.50, type: 'pop0' },
+  { id: 'c4', t: 1.62, type: 'pop1' },
+  { id: 'c5', t: 1.74, type: 'pop2' },
+  { id: 'c6', t: 1.86, type: 'pop3' },
+  { id: 'c7', t: 2.05, type: 'marker' },
+  { id: 'c8', t: 2.48, type: 'whoosh' },
+  { id: 'c9', t: 2.95, type: 'thud' },
+  { id: 'c10', t: 3.90, type: 'paper' },
+  { id: 'c11', t: 4.30, type: 'marker' },
+  { id: 'c12', t: 4.65, type: 'paper' },
+];
+
+function renderAt(t) {
+  currentTime = Math.max(0, Math.min(DURATION, t));
+  const frame = Math.min(TOTAL_FRAMES - 1, Math.round(currentTime * FPS));
+  if (iframe.contentWindow && typeof iframe.contentWindow.renderFrame === 'function') {
+    iframe.contentWindow.renderFrame(frame, TOTAL_FRAMES, FPS);
+  }
+  const laneRect = ruler.getBoundingClientRect();
+  const px = 148 + (currentTime / DURATION) * laneRect.width;
+  playhead.style.left = px + 'px';
+  tc.textContent = `00:${currentTime.toFixed(2).padStart(5, '0')} · F${String(frame).padStart(3, '0')}/${TOTAL_FRAMES}`;
+}
+
+iframe.addEventListener('load', () => {
+  fitIframe();
+  renderAt(0);
+});
+
+function setPlaying(p) {
+  playing = p;
+  btnPlay.textContent = playing ? '⏸ 暂停 (Space)' : '▶ 播放 (Space)';
+  if (playing) {
+    ensureAudioCtx();
+    if (currentTime >= DURATION - 0.03) currentTime = 0;
+    firedSfx.clear();
+    SFX_CUES.forEach(c => { if (c.t < currentTime) firedSfx.add(c.id); });
+    if (voiceOn) {
+      voiceAudio.currentTime = currentTime;
+      voiceAudio.play().catch(() => {});
+    }
+    lastRaf = performance.now();
+    requestAnimationFrame(tick);
+  } else {
+    voiceAudio.pause();
+  }
+}
+
+function tick(now) {
+  if (!playing) return;
+  const dt = (now - lastRaf) / 1000;
+  lastRaf = now;
+  let nextT = currentTime + dt;
+  if (nextT >= DURATION) {
+    if (loop) {
+      nextT = 0;
+      firedSfx.clear();
+      if (voiceOn) { voiceAudio.currentTime = 0; voiceAudio.play().catch(() => {}); }
+    } else {
+      renderAt(DURATION);
+      setPlaying(false);
+      return;
+    }
+  }
+  SFX_CUES.forEach(c => {
+    if (!firedSfx.has(c.id) && nextT >= c.t) {
+      firedSfx.add(c.id);
+      playSfx(c.type);
+    }
+  });
+  renderAt(nextT);
+  requestAnimationFrame(tick);
+}
+
+// Scrubbing on ruler or any lane
+let dragging = false;
+function scrubFromEvent(ev) {
+  const rect = ruler.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+  const t = ratio * DURATION;
+  renderAt(t);
+  if (playing && voiceOn) voiceAudio.currentTime = t;
+  firedSfx.clear();
+  SFX_CUES.forEach(c => { if (c.t < t) firedSfx.add(c.id); });
+}
+
+ruler.addEventListener('mousedown', ev => { dragging = true; scrubFromEvent(ev); });
+document.querySelectorAll('[data-lane]').forEach(lane => {
+  lane.addEventListener('mousedown', ev => {
+    dragging = true;
+    scrubFromEvent(ev);
+  });
+});
+window.addEventListener('mousemove', ev => { if (dragging) scrubFromEvent(ev); });
+window.addEventListener('mouseup', () => { dragging = false; });
+
+// Buttons & Keyboard shortcuts
+btnPlay.onclick = () => setPlaying(!playing);
+btnPrev.onclick = () => { setPlaying(false); renderAt(currentTime - 1 / FPS); };
+btnNext.onclick = () => { setPlaying(false); renderAt(currentTime + 1 / FPS); };
+btnLoop.onclick = () => { loop = !loop; btnLoop.classList.toggle('active', loop); };
+btnVoice.onclick = () => {
+  voiceOn = !voiceOn;
+  btnVoice.classList.toggle('active', voiceOn);
+  if (!voiceOn) voiceAudio.pause();
+  else if (playing) { voiceAudio.currentTime = currentTime; voiceAudio.play().catch(() => {}); }
+};
+btnSfx.onclick = () => { sfxOn = !sfxOn; btnSfx.classList.toggle('active', sfxOn); };
+
+window.addEventListener('keydown', ev => {
+  if (ev.code === 'Space') { ev.preventDefault(); setPlaying(!playing); }
+  else if (ev.code === 'ArrowLeft') { ev.preventDefault(); setPlaying(false); renderAt(currentTime - 1 / FPS); }
+  else if (ev.code === 'ArrowRight') { ev.preventDefault(); setPlaying(false); renderAt(currentTime + 1 / FPS); }
+});
+</script>
+</body>
+</html>

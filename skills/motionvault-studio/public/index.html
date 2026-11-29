@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>动画收藏夹 · MotionVault</title>
+  <link rel="stylesheet" href="/styles.css?v=7" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">动画收藏夹</div>
+          <div class="brand-sub">MotionVault Studio</div>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="nav-section">
+          <div class="nav-label">视图</div>
+          <button class="nav-item active" data-filter-kind="all">
+            <span class="nav-icon">◈</span>
+            <span>全部收藏</span>
+            <span class="nav-count" id="count-all">0</span>
+          </button>
+          <button class="nav-item" data-filter-kind="starred">
+            <span class="nav-icon">★</span>
+            <span>星标精选</span>
+            <span class="nav-count" id="count-starred">0</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">动画风格流派（纯动画）</div>
+          <div id="style-list"></div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">动画用处分类（纯动画）</div>
+          <div id="usage-list"></div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">声音与背景素材（独立）</div>
+          <button class="nav-item" data-filter-type="video">
+            <span class="nav-icon">▶</span>
+            <span>全部纯动画视频</span>
+            <span class="nav-count" id="count-video">0</span>
+          </button>
+          <button class="nav-item" data-filter-type="sfx">
+            <span class="nav-icon">🔊</span>
+            <span>精选音效 SFX</span>
+            <span class="nav-count" id="count-sfx">0</span>
+          </button>
+          <button class="nav-item" data-filter-type="bgm">
+            <span class="nav-icon">🎵</span>
+            <span>背景音乐 BGM</span>
+            <span class="nav-count" id="count-bgm">0</span>
+          </button>
+          <button class="nav-item" data-filter-type="image">
+            <span class="nav-icon">▣</span>
+            <span>背景与底纹图</span>
+            <span class="nav-count" id="count-image">0</span>
+          </button>
+          <button class="nav-item" data-filter-type="link">
+            <span class="nav-icon">↗</span>
+            <span>灵感原片链接</span>
+            <span class="nav-count" id="count-link">0</span>
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">合集文件夹</div>
+          <div id="collections-list"></div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">
+            <span>标签筛选</span>
+            <button class="clear-tag-btn hidden" id="clear-tag-btn">清除</button>
+          </div>
+          <div class="tag-cloud" id="tag-cloud"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn-ghost btn-sm" id="btn-scan" title="扫描本地文件夹批量导入视频或图片">
+          <span>扫描导入目录</span>
+        </button>
+        <div class="footer-row">
+          <button class="btn-ghost btn-xs" id="btn-export">导出备份</button>
+          <button class="btn-ghost btn-xs" id="btn-import-trigger">导入JSON</button>
+          <input type="file" id="import-file-input" accept=".json" hidden />
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="topbar">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="search-input" placeholder="搜索动画名称、标签、备注或代码... (按 / 聚焦)" />
+          <button class="search-clear hidden" id="search-clear">×</button>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn-ghost btn-sm storage-pill" id="storage-status-btn" title="点击立即同步本地暂存素材到外置硬盘">
+            <span class="storage-dot"></span>
+            <span id="storage-status-text">检测存储...</span>
+          </button>
+
+          <button class="btn-ghost btn-sm autoplay-btn active" id="autoplay-toggle" title="切换可见卡片自动播放 / 仅悬停播放">
+            ▶ 自动播放：开
+          </button>
+
+          <select id="sort-select" class="select-control" title="排序方式">
+            <option value="newest">最近添加</option>
+            <option value="title">按名称排序</option>
+            <option value="starred">星标优先</option>
+          </select>
+
+          <div class="density-group" title="卡片尺寸">
+            <button class="density-btn" data-density="lg">大</button>
+            <button class="density-btn active" data-density="md">中</button>
+            <button class="density-btn" data-density="sm">小</button>
+          </div>
+
+          <button class="btn-icon" id="theme-toggle" title="切换 深色剪辑台 / 磨砂纸质风">
+            <span id="theme-icon">◐</span>
+          </button>
+
+          <button class="btn-primary" id="btn-new">
+            <span>+ 新建收藏</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="subbar">
+        <div class="view-title-wrap">
+          <h1 id="view-title">全部收藏</h1>
+          <span class="result-badge" id="result-count">0 项</span>
+        </div>
+        <div class="hint-text">提示：鼠标悬停视频卡片即可静音预览 · 点击卡片进入拉片/代码编辑模式</div>
+      </div>
+
+      <div class="workspace-scroll" id="workspace-scroll">
+        <section class="grid-container" id="grid-container" data-density="md">
+          <!-- Cards rendered dynamically -->
+        </section>
+
+        <div class="empty-state hidden" id="empty-state">
+          <div class="empty-icon">✦</div>
+          <div class="empty-title">当前筛选下还没有动画收藏</div>
+          <div class="empty-sub">点击右上角「+ 新建收藏」，或清除筛选条件查看其他素材</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Create / Edit Modal -->
+  <div class="modal-backdrop hidden" id="editor-modal">
+    <div class="modal modal-md">
+      <div class="modal-header">
+        <h2 id="editor-modal-title">新建动画收藏</h2>
+        <button class="modal-close" data-close="editor-modal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="type-tabs" id="editor-type-tabs">
+          <button type="button" class="type-tab active" data-type="video">▶ 本地视频</button>
+          <button type="button" class="type-tab" data-type="code">&lt;/&gt; 动效代码</button>
+          <button type="button" class="type-tab" data-type="link">↗ 灵感链接</button>
+          <button type="button" class="type-tab" data-type="image">▣ 参考截图</button>
+        </div>
+
+        <form id="editor-form" class="form-stack">
+          <input type="hidden" id="f-id" />
+
+          <div class="form-row">
+            <div class="field grow">
+              <label>标题 *</label>
+              <input type="text" id="f-title" required placeholder="例如：一镜到底缩放转场 / 荧光笔高亮动效" />
+            </div>
+            <div class="field" style="width: 170px;">
+              <label>所属合集</label>
+              <input type="text" id="f-collection" list="collection-datalist" placeholder="例如：运镜模板" />
+              <datalist id="collection-datalist"></datalist>
+            </div>
+            <div class="field" style="width: 170px;">
+              <label>动效用处</label>
+              <select id="f-usage" class="select-control" style="height:37px;">
+                <option value="">未分类</option>
+                <option value="文献与书页高亮">文献与书页高亮</option>
+                <option value="网页与UI演示">网页与UI演示</option>
+                <option value="人物出场与名牌">人物出场与名牌</option>
+                <option value="地图与数据图表">地图与数据图表</option>
+                <option value="概念词条与公式">概念词条与公式</option>
+                <option value="剪纸拼贴情景剧">剪纸拼贴情景剧</option>
+                <option value="隐喻拼贴与对比">隐喻拼贴与对比</option>
+                <option value="运镜与动态排版">运镜与动态排版</option>
+                <option value="开场钩子与压轴">开场钩子与压轴</option>
+                <option value="背景与质感素材">背景与质感素材</option>
+                <option value="音效素材 (SFX)">音效素材 (SFX)</option>
+                <option value="背景音乐 (BGM)">背景音乐 (BGM)</option>
+              </select>
+            </div>
+            <div class="field" style="width: 170px;">
+              <label>视觉流派</label>
+              <select id="f-style" class="select-control" style="height:37px;">
+                <option value="">通用 / 其他</option>
+                <option value="Johnny Harris · 混合媒介科普风">Johnny Harris · 混合媒介科普风</option>
+                <option value="James Jani · 暗黑调查纪录片风">James Jani · 暗黑调查纪录片风</option>
+                <option value="磨砂纸质编辑部风">磨砂纸质编辑部风</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Video fields -->
+          <div class="type-panel" data-panel="video">
+            <div class="dropzone" id="video-dropzone">
+              <input type="file" id="video-file-input" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden />
+              <div class="dropzone-text">拖拽 MP4 / MOV / WebM 到此处上传，或 <span class="link-accent">点击选择文件</span></div>
+              <div class="dropzone-sub" id="video-upload-status">上传后会保存到本地 uploads 文件夹</div>
+            </div>
+            <div class="field">
+              <label>或直接填写本地视频绝对路径（不复制大文件，直接流式播放）</label>
+              <input type="text" id="f-localPath" placeholder="/Volumes/外接硬盘/gemini. 剪辑/..." />
+            </div>
+            <div class="field" style="width: 140px;">
+              <label>时长标注（可选）</label>
+              <input type="text" id="f-duration" placeholder="如 5.2s" />
+            </div>
+          </div>
+
+          <!-- Code fields -->
+          <div class="type-panel hidden" data-panel="code">
+            <div class="field">
+              <label>HTML / CSS / JS 完整代码（支持直接内联 &lt;style&gt; 和 &lt;script&gt;）</label>
+              <textarea id="f-code" rows="10" class="code-textarea" placeholder="<!DOCTYPE html>..."></textarea>
+            </div>
+          </div>
+
+          <!-- Link fields -->
+          <div class="type-panel hidden" data-panel="link">
+            <div class="field">
+              <label>灵感网页 URL</label>
+              <input type="url" id="f-sourceUrl" placeholder="https://..." />
+            </div>
+          </div>
+
+          <!-- Image / Cover fields (shared for image & link cover) -->
+          <div class="type-panel hidden" data-panel="image">
+            <div class="dropzone" id="image-dropzone">
+              <input type="file" id="image-file-input" accept="image/*" hidden />
+              <div class="dropzone-text">拖拽图片到此、点击选择，或直接按 <b>Cmd+V</b> 粘贴剪贴板截图</div>
+              <div class="dropzone-sub" id="image-upload-status">支持 PNG / JPG / WebP / GIF</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field grow">
+              <label>标签（用逗号或空格分隔）</label>
+              <input type="text" id="f-tags" placeholder="一镜到底, 磨砂纸质, 运镜, 4K" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>动效拆解 / 复用备注</label>
+            <textarea id="f-description" rows="2" placeholder="记录缓动曲线、节奏亮点、适用口播场景等..."></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" data-close="editor-modal">取消</button>
+            <button type="submit" class="btn-primary" id="btn-save-item">保存收藏</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail / Preview Lightbox Modal -->
+  <div class="modal-backdrop hidden" id="detail-modal">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div class="detail-title-group">
+          <span class="type-pill" id="d-type-pill">VIDEO</span>
+          <h2 id="d-title">标题</h2>
+        </div>
+        <div class="detail-header-actions">
+          <button class="btn-icon" id="d-star-btn" title="星标收藏">☆</button>
+          <button class="btn-ghost btn-sm" id="d-edit-btn">编辑信息</button>
+          <button class="btn-ghost btn-sm danger-text" id="d-delete-btn">删除</button>
+          <button class="modal-close" data-close="detail-modal">×</button>
+        </div>
+      </div>
+
+      <div class="detail-body" id="detail-body">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Scan Directory Modal -->
+  <div class="modal-backdrop hidden" id="scan-modal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>扫描本地目录批量导入</h2>
+        <button class="modal-close" data-close="scan-modal">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="scan-form" class="form-stack">
+          <div class="field">
+            <label>本地文件夹绝对路径</label>
+            <input type="text" id="scan-dir-input" required value="/Volumes/外接硬盘/gemini. 剪辑" />
+          </div>
+          <div class="field">
+            <label>导入到合集名称</label>
+            <input type="text" id="scan-collection-input" placeholder="如：新项目动画" value="本地扫描导入" />
+          </div>
+          <p class="scan-note">会自动跳过已收藏的重复文件路径，支持 MP4 / MOV / WebM / PNG / JPG / WebP。</p>
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost" data-close="scan-modal">取消</button>
+            <button type="submit" class="btn-primary" id="btn-run-scan">开始扫描导入</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/app.js?v=9"></script>
+</body>
+</html>
